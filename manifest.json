@@ -1,0 +1,19 @@
+{
+  "package_name": "Selection Inspector",
+  "id": "local.workflow.selection-inspector",
+  "title": "SELECTION INSPECTOR",
+  "version": "1.0.0",
+  "description": "Inspect audio and MIDI clips, audio and instrument track settings, bus routing, and folder members.",
+  "sdk_version": "3.1.2",
+  "min_luna_version": "3.1.2",
+  "engines": [
+    "luna"
+  ],
+  "icon": "icon.png",
+  "html": "index.html",
+  "target": "browser",
+  "categories": [
+    "Workflow"
+  ],
+  "unload_on_close": true
+}

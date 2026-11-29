@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SELECTION INSPECTOR</title><link rel="stylesheet" href="luna-panel.css"><link rel="stylesheet" href="inspector.css"></head>
+<body>
+<p id="status" role="status">Connecting to LUNA…</p>
+<main id="folder" aria-label="Selection inspector" hidden>
+  <header><span class="glyph" aria-hidden="true"></span><div><small id="kind">Folder track</small>
+    <input type="text" id="name" aria-label="Folder track name" title="Double-click to rename" readonly></div><span id="format" class="format"></span></header>
+  <div class="settings" id="audio-settings" hidden>
+    <span id="tempo-label">Tempo mode</span>
+    <div class="picker"><button type="button" id="tempo" aria-labelledby="tempo-label tempo" class="picker-trigger" aria-expanded="false" aria-controls="tempo-list">—</button>
+      <div class="picker-list" id="tempo-list" role="group" aria-label="Tempo modes" hidden></div>
+    </div>
+    <span>Warp algorithm</span><b id="warp" title="Change the warp algorithm in LUNA’s arranger"></b>
+    <span id="version-label">Track version</span>
+    <div class="picker"><button type="button" id="version" aria-labelledby="version-label version" class="picker-trigger" aria-expanded="false" aria-controls="version-list">—</button>
+      <div class="picker-list" id="version-list" role="group" aria-label="Track versions" hidden></div>
+    </div>
+    <span>Edit group</span><b id="groups"></b>
+  </div>
+  <div class="settings" id="instrument-settings" hidden>
+    <span>Instrument</span><b id="instrument-name">—</b>
+    <span id="midi-input-label">MIDI input</span>
+    <div class="picker"><button type="button" id="midi-input" class="picker-trigger" aria-labelledby="midi-input-label midi-input" aria-expanded="false" aria-controls="midi-input-list">—</button><div class="picker-list" id="midi-input-list" role="group" aria-label="MIDI input" hidden></div></div>
+    <span id="midi-channel-label">Input channel</span>
+    <div class="picker"><button type="button" id="midi-channel" class="picker-trigger" aria-labelledby="midi-channel-label midi-channel" aria-expanded="false" aria-controls="midi-channel-list">—</button><div class="picker-list" id="midi-channel-list" role="group" aria-label="Input channel" hidden></div></div>
+    <span id="instrument-version-label">Track version</span>
+    <div class="picker"><button type="button" id="instrument-version" aria-labelledby="instrument-version-label instrument-version" class="picker-trigger" aria-expanded="false" aria-controls="instrument-version-list">—</button>
+      <div class="picker-list" id="instrument-version-list" role="group" aria-label="Track versions" hidden></div>
+    </div>
+  </div>
+  <div class="settings" id="bus-settings">
+    <span class="bus-only">Bus type</span><b class="bus-only" id="bus-type"></b>
+    <span class="bus-only">Output</span><b class="bus-only" id="output"></b>
+    <span>Parent folder</span><b id="parent"></b>
+    <span id="mode-label">Folder mode</span>
+    <div class="picker"><button type="button" id="mode" aria-labelledby="mode-label mode" class="picker-trigger" aria-expanded="false" aria-controls="mode-list">—</button>
+      <div class="picker-list" id="mode-list" role="group" aria-label="Folder modes" hidden></div>
+    </div>
+    <span class="folder-only">Member outputs</span><b class="folder-only" id="routing"></b>
+  </div>
+  <details open><summary>Folder members</summary><ul id="members"></ul></details>
+</main>
+<section id="clip-panel" aria-label="Audio clip inspector" hidden>
+  <header><span class="clip-glyph" aria-hidden="true"></span><div><small id="clip-kind">Audio clip</small>
+    <input id="clip-name" type="text" aria-label="Audio clip name" readonly title="Double-click to rename"></div>
+    <button id="clip-mute" aria-label="Mute audio clip" aria-pressed="false">Mute</button></header>
+  <div class="clip-grid triple" id="clip-time"></div>
+  <div class="clip-grid pair" id="clip-levels" data-clip-kind="audio"></div>
+  <div class="settings" data-clip-kind="audio"><span>Warp type</span><button id="clip-warp" class="picker-trigger" disabled title="Change warp type in LUNA’s arranger">—</button></div>
+  <details open data-clip-kind="audio"><summary>Fades</summary><div class="clip-grid fade-grid" id="clip-fades"><span></span><small>Fade in</small><small>Fade out</small></div></details>
+  <details open data-clip-kind="audio"><summary>Tempo and warps</summary><div class="settings" id="clip-analysis">
+    <span id="candidate-label">Tempo candidate</span><div id="candidate-field"></div>
+    <span>Session tempo</span><b id="clip-bpm"></b></div>
+    <div class="clip-actions"><button id="clip-align">Align to session tempo</button><button id="clip-set-tempo">Set session tempo</button><button id="clip-reset">Reset warps</button></div></details>
+  <details open data-clip-kind="midi" hidden><summary>Edit notes</summary>
+    <div class="clip-grid pair" id="note-edits"></div>
+    <div class="clip-actions note-actions"><output id="note-range"></output><button id="clip-apply">Apply to notes</button></div></details>
+  <details open><summary>Quantize</summary><div class="quant-grid">
+    <div id="grid-field"></div><div id="modifier-field"></div></div>
+    <div class="clip-grid triple" id="clip-quantities"></div><div class="clip-actions"><button id="clip-quantize">Quantize transients</button></div></details>
+  <details open data-clip-kind="audio"><summary>Source info</summary><div class="settings"><span>File</span><b id="clip-file"></b><span>Format</span><b id="clip-format"></b><span>Instrument</span><b id="clip-instrument"></b></div></details>
+  <p id="clip-error" role="status" hidden></p>
+</section>
+<script src="vendor/luna.global.js"></script><script src="logic.js"></script><script src="clip-panel.js"></script><script src="main.js"></script>
+</body></html>

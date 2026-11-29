@@ -1,0 +1,57 @@
+/* Shared workspace theme. Copy into each standalone add-on before packaging. */
+:root {
+  color-scheme: dark;
+  --luna-list: #242729;
+  --luna-field: #2f3336;
+  --luna-section: #303234;
+  --luna-edge: #212223;
+  --luna-divider: #525759;
+  --luna-text: #e5f6ff;
+  --luna-secondary: #a1adb3;
+  --luna-focus: #ffc54a;
+  --luna-active-label: #ffba00;
+  --luna-play: #00a2c0;
+  --luna-control: linear-gradient(#525454, #444545);
+  --luna-pressed: linear-gradient(#656667, #57595a);
+  --luna-header: linear-gradient(#6d7174, #5b5f63);
+  --luna-selected: #41494d;
+  --luna-current: #515a60;
+  --luna-mute: linear-gradient(#cd882f, #af6c0a);
+  --luna-gutter: 6px;
+  --luna-control-height: 24px;
+  font: 12px/1.3 Helvetica, "Helvetica Neue", Arial, sans-serif;
+  background: var(--luna-list);
+  color: var(--luna-text);
+  accent-color: var(--luna-focus);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button, select, input:is([type=search], [type=number], [type=text], :not([type])) {
+  min-width: 0;
+  min-height: var(--luna-control-height);
+  border: 1px solid var(--luna-edge);
+  border-radius: 3px;
+  padding: 2px 6px;
+}
+button, select {
+  background: var(--luna-control);
+  box-shadow: inset 0 1px rgb(255 255 255 / 12%);
+  font-weight: 600;
+}
+button { cursor: pointer; }
+button:hover:enabled, select:hover:enabled { color: #ffe6b1; }
+button:active:enabled, button[aria-pressed=true] { background: var(--luna-pressed); }
+button:disabled, input:disabled { opacity: .55; }
+button:disabled { cursor: default; }
+input:is([type=search], [type=number], [type=text], :not([type])) {
+  background: var(--luna-field);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 28%);
+  caret-color: var(--luna-focus);
+}
+input::placeholder { color: var(--luna-secondary); opacity: 1; }
+input[type=search] { height: 28px; }
+input[type=checkbox] { margin: 0; }
+:focus-visible { outline: 2px solid var(--luna-focus); outline-offset: -2px; }
+::selection { color: #111; background: var(--luna-focus); }
+[hidden] { display: none !important; }
