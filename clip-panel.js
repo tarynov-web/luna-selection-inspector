@@ -1,13 +1,17 @@
 // LUNA publishes a timeline range and selected playlists, rather than a selected clip UID.
-function selectedClipSegment(session, track, lane) {
-  if (!lane || !session || track !== SelectionInspector.selected(session) || session.playlistFor(track) !== lane) return;
+function hasClipRange(session, track, lane) {
+  if (!lane || !session || !track) return false;
   const ctx = session.context, tracks = ctx.selectionTracks.value, lanes = ctx.selectionPlaylists.value;
-  if (tracks?.length !== 1 || lanes?.length !== 1 || lanes[0] !== lane.id) return;
-  const start = ctx.selectionStart.value, stop = ctx.selectionStop.value;
-  if (!(stop > start)) return;
+  return tracks?.length === 1 && tracks[0] === track.id && lanes?.length === 1 && lanes[0] === lane.id &&
+    ctx.selectionStop.value > ctx.selectionStart.value &&
+    (track.trackType.value !== 'instrument' || ctx.focus.value === 'timeline');
+}
+
+function selectedClipSegment(session, track, lane) {
+  if (!hasClipRange(session,track,lane) || session.playlistFor(track) !== lane) return;
+  const start = session.context.selectionStart.value, stop = session.context.selectionStop.value;
   const matches = lane.compiledClips.items.filter(seg => seg.start.value === start && seg.stop.value === stop);
   const type=track.trackType.value==='instrument'?'midi':'audio';
-  if(type==='midi' && ctx.focus.value!=='timeline')return;
   if (matches.length === 1 && lane.clips.byId(matches[0].clipUid.value)?.clipType.value === type) return matches[0];
 }
 
@@ -416,7 +420,7 @@ function createClipPanel({bindPicker, closePicker, schedule}) {
     const apply=()=>contextCommand('edit_quantize',{quantize_settings:settings,apply:true,apply_restore:false,is_undoable:true,settings:true});
     return midi?withSelectedNotes(apply):apply();
   }
-  const candidates=()=>analysis?.tempos ?? [];
+  const candidates=()=>analysis?.tempo ?? [];
   const index=()=>clip.property('tempo_candidate').value ?? 0;
   const selectedTempo=()=>candidates()[index()]?.bpm;
   const alignKey=()=>[clip.id,index(),segment.start.value,segment.stop.value,timeline().tempoLoaded && timeline().tempoAt(segment.start.value),
@@ -451,25 +455,49 @@ function createClipPanel({bindPicker, closePicker, schedule}) {
     const next=source=new Luna.AudioSource(client,'/workspace/sessions/'+pkg+'/audio/'+uid);
     SelectionInspector.watch(next,sourceOff,schedule);
     for(const prop of [next.name,next.stemFormat,next.sampleRate])sourceOff.push(prop.onChange(schedule));
-    let revision=0;
-    async function read(){
-      const token=++revision;
-      const [tempos,instrument]=await Promise.allSettled([next.analysis.tempo.read(),next.analysis.instrument.read()]);
-      if(source===next && token===revision){analysis={tempos:tempos.value?.candidates,instrument:instrument.value?.instrument};schedule();}
+    analysis={};
+    for(const [kind,field] of [['tempo','candidates'],['instrument','instrument']]){
+      const entry=next.analysis[kind], watch=entry.watch();
+      let revision=0, lastDigest;
+      async function refresh(){
+        const digest=entry.md5.value;
+        if(source!==next || (revision && digest===lastDigest))return;
+        lastDigest=digest;
+        const token=++revision;
+        const result=await entry.read().catch(()=>undefined);
+        if(source===next && revision===token){
+          analysis[kind]=result?.[field];
+          schedule();
+        }
+      }
+      // Register after the initial metadata load, then read its current value. A
+      // delayed notification for that same digest must not fetch the payload twice.
+      sourceOff.push(watch.release);
+      const start=()=>{
+        if(source!==next)return;
+        sourceOff.push(entry.md5.onChange(refresh));
+        void refresh();
+      };
+      watch.ready.then(start,start);
     }
-    for(const entry of [next.analysis.tempo,next.analysis.instrument]){sourceOff.push(entry.md5.onChange(read));SelectionInspector.watch(entry,sourceOff,read);}
-    void read();
   }
   function watchSegment(next,keepDrag=false){
     const nextClip=next && lane.clips.byId(next.clipUid.value);
     if(next===segment && nextClip===clip)return;
     if(!keepDrag)cancelGesture();
     editName=null;name.readOnly=true;
-    if(segment)closePicker();report();dispose(clipOff);watchSource(undefined);
+    if(segment)closePicker();report();dispose(clipOff);
     const changedClip=clip!==nextClip;
     segment=next;clip=nextClip;aligned=undefined;midi=undefined;notesReady=false;
     if(changedClip){transpose=0;velocityScale=100;}
+    if(!clip || clip.clipType.value==='midi')watchSource(undefined);
     if(!clip)return;
+    const ctx=session.context;
+    clipOff.push(session.musical.timeline.onChange(schedule));
+    for(const prop of [ctx.grid,ctx.property('grid_modifier'),ctx.property('grid_adaptive'),ctx.gridEnable,ctx.pixelsPerTick])
+      clipOff.push(prop.onChange(schedule));
+    for(const list of [session.musical.tempoMap,session.musical.timeSignatures])
+      SelectionInspector.watch(list,clipOff,schedule,{recursive:true});
     for(const p of [clip.name,clip.muted,clip.property('color')])clipOff.push(p.onChange(schedule));
     if(clip.clipType.value==='midi'){
       const a=clip,s=session;
@@ -489,19 +517,14 @@ function createClipPanel({bindPicker, closePicker, schedule}) {
   }
   function follow(s,t,l,c){
     const isInstrument=t?.trackType.value==='instrument';
-    if(isInstrument && !selectionEdit?.matches() && (s.context.focus.value!=='timeline' ||
-       !(s.context.selectionStop.value>s.context.selectionStart.value) ||
-       s.context.selectionTracks.value?.length!==1 || s.context.selectionPlaylists.value?.[0]!==l?.id))l=undefined;
+    if(!hasClipRange(s,t,l) && !selectionEdit?.matches() && !gesture?.fadeSelection?.matches())l=undefined;
     if(l!==lane || s!==session){
       watchSegment(undefined);dispose(laneOff);lane=l;session=s;client=c;
       if(l){
         if(isInstrument)SelectionInspector.watch(l.clips,laneOff,schedule);
         laneOff.push(l.compiledClips.onAnyChange(schedule,{props:['start','stop','clipUid','fadeIn','fadeOut','reportsFades']}),
-          l.clips.onAnyChange(schedule,{props:['clipType','start','stop']}),s.musical.timeline.onChange(schedule),s.context.grid.onChange(schedule),
-          s.context.property('grid_modifier').onChange(schedule),s.context.property('grid_adaptive').onChange(schedule),
-          s.context.gridEnable.onChange(schedule),s.context.pixelsPerTick.onChange(schedule));
-        for(const list of [l.compiledClips,s.musical.tempoMap,s.musical.timeSignatures])
-          SelectionInspector.watch(list,laneOff,schedule,{recursive:true});
+          l.clips.onAnyChange(schedule,{props:['clipType','start','stop']}));
+        SelectionInspector.watch(l.compiledClips,laneOff,schedule,{recursive:true});
       }
     }
     track=t;

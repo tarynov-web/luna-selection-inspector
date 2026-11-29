@@ -1,6 +1,6 @@
 # SELECTION INSPECTOR
 
-Version 1.0.0 follows the selected audio track, instrument track, bus, or folder in LUNA’s right browser. Select a bus to see its type, output destinations, parent folder, and the channels feeding it through main outputs or sends. Select a folder to see its member routing and direct members in session order.
+Version 1.0.1 follows the selected audio track, instrument track, bus, or folder in LUNA’s right browser. Select a bus to see its type, output destinations, parent folder, and the channels feeding it through main outputs or sends. Select a folder to see its member routing and direct members in session order.
 
 Double-click a name to edit it. Return commits and Escape cancels. On aux buses, Folder Mode switches between Off, Container, and Summing. Choosing Off on a folder returns its direct members to the session root using LUNA’s native operation.
 
