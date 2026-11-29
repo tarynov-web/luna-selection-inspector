@@ -8,6 +8,26 @@ Double-click a name to edit it. Return commits and Escape cancels. On aux buses,
 
 Download **Selection Inspector.lunaaddon** from the GitHub release and open it in LUNA 3.1.2 or later. Open **SELECTION INSPECTOR** from the **Workflow** category to use it in the right browser.
 
+## Screenshots
+
+Select a clip to see its controls below the parent track. Select the track header to return to the track controls alone.
+
+**Audio clip** · Gain, pitch, fades, tempo, and transient quantize.
+
+![Room Variation audio clip below its Room Kit track, with the waveform visible in the arranger](tests/screenshots/01-audio-clip.png)
+
+**MIDI clip** · Timing, note transpose, velocity scale, and note quantize.
+
+![Verse Chords MIDI clip below the Velvet Keys instrument track, with notes visible in the arranger](tests/screenshots/02-midi-clip.png)
+
+| Audio track | Instrument track |
+| --- | --- |
+| ![Room Kit tempo mode, warp algorithm, track version, and edit group](tests/screenshots/03-audio-track.png) | ![Velvet Keys instrument, MIDI input, input channel, and track version](tests/screenshots/04-instrument-track.png) |
+
+| Aux bus | Folder |
+| --- | --- |
+| ![Rhythm Bus routing and the two tracks feeding it](tests/screenshots/05-aux-bus.png) | ![Rhythm Section container folder and its two member tracks](tests/screenshots/06-folder.png) |
+
 ## Track and clip controls
 
 On audio tracks, double-click the header to rename, choose a tempo mode, or switch between existing track versions. The panel shows edit-group membership and the warp algorithm of the active version. Change warp algorithms in the native arranger.
