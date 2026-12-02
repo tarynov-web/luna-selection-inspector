@@ -322,6 +322,9 @@ function createClipPanel({bindPicker, closePicker, schedule}) {
     return session.context.run(cmd,{context_type:'main',start:segment.start.value,
       stop:segment.stop.value,track_uid:[track.id],...extra});
   }
+  const warpPicker = bindPicker('clip-warp', () => ({segment,clip}), (target,_,algorithm) => {
+    if (target.clip === clip) return change(target.segment, () => SelectionInspector.setClipWarp(session,track,target.clip,algorithm));
+  });
   const candidatePicker=addPicker('candidate',el('candidate-field'),'Tempo candidate',v=>clip.property('tempo_candidate').set(Number(v)));
   const divisions=[['unknown','Off'],['bar','Bar'],...['2','4','8','16','32','64'].map(n=>['1_'+n,'1/'+n])];
   const modifiers=[['normal','Straight'],['dotted','Dotted'],['triplet','Triplet']];
@@ -555,7 +558,9 @@ function createClipPanel({bindPicker, closePicker, schedule}) {
     el('clip-quantize').textContent=midi?'Quantize notes':'Quantize transients';
     if(midi){renderNotes();return;}
     for(const paint of shapeViews)paint();
-    el('clip-warp').textContent=SelectionInspector.audioWarp({clips:{items:[clip]}},track.property('alg_type').value);
+    const algorithm = clip.property('alg_type').value;
+    warpPicker(algorithm, SelectionInspector.warpChoices, !!busy || !SelectionInspector.canEditClipWarp(track,clip),
+      algorithm === 'undefined' ? 'Default' : algorithm === 'ara' ? 'ARA' : algorithm || 'Unavailable');
     const opts=candidates().map((item,i)=>[String(i),item.bpm.toFixed(2)+' BPM']);
     candidatePicker(String(index()),opts,!!busy || !opts.length);
     const bpm=timeline().tempoLoaded?timeline().tempoAt(0):undefined;

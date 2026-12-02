@@ -78,8 +78,10 @@
       ? groups.map(group => group.name.value).join(', ') || 'None' : groupState === 'error' ? 'Unavailable' : 'Loading…';
     const lane = session.playlistFor(track);
     watchLane(lane);
-    el('warp').textContent = !lane || laneState === 'error' ? 'Unavailable' :
-      laneState === 'ready' ? SelectionInspector.audioWarp(lane,track.property('alg_type').value) : 'Loading…';
+    const code = track.property('alg_type').value;
+    warpPicker(SelectionInspector.trackWarpKey(code), SelectionInspector.warpChoices,
+      name.disabled || laneState !== 'ready' || !SelectionInspector.canEditWarp(track,lane),
+      code === -1 ? 'Default' : 'Unavailable');
   }
 
   function render() {
@@ -183,8 +185,8 @@
   function bindPicker(property, getTarget = () => current, commit = edit) {
     const trigger = el(property), list = el(property + '-list'), root = trigger.parentElement;
     let choices = [];
-    const caption=property==='midi-input'?document.createElement('span'):trigger;
-    if(caption!==trigger)trigger.replaceChildren(caption);
+    const caption = document.createElement('span');
+    trigger.replaceChildren(caption);
     trigger.onclick = () => {
       const wasOpen = !list.hidden;
       closePicker();
@@ -194,7 +196,7 @@
       list.replaceChildren(...choices.map(([value,label]) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = label;
+        button.textContent = button.title = label;
         button.value = value;
         button.setAttribute('aria-pressed', String(value === trigger.value));
         button.onclick = () => {
@@ -224,17 +226,18 @@
       event.preventDefault();
       event.stopPropagation();
     };
-    return (value, nextChoices, disabled) => {
+    return (value, nextChoices, disabled, fallback = '—') => {
       if (!list.hidden && (disabled || trigger.value !== value ||
           choices.length !== nextChoices.length || choices.some(([v,l],i) =>
             v !== nextChoices[i][0] || l !== nextChoices[i][1]))) closePicker();
       choices = nextChoices;
       trigger.value = value ?? '';
-      caption.textContent = choices.find(([key]) => key === value)?.[1] ?? '—';
-      if(caption!==trigger)trigger.title=caption.textContent;
+      caption.textContent = choices.find(([key]) => key === value)?.[1] ?? fallback;
+      trigger.title = caption.textContent;
       trigger.disabled = disabled;
     };
   }
+  const warpPicker = bindPicker('warp');
   const tempoChoices = [['ticks','Follow tempo'],['time','Unsynced']];
   const modeChoices = [['none','Off'],['container','Container'],['summing','Summing']];
   const tempoPicker = bindPicker('tempo'), versionPicker = bindPicker('version'), modePicker = bindPicker('mode');

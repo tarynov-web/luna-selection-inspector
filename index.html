@@ -11,7 +11,10 @@
     <div class="picker"><button type="button" id="tempo" aria-labelledby="tempo-label tempo" class="picker-trigger" aria-expanded="false" aria-controls="tempo-list">—</button>
       <div class="picker-list" id="tempo-list" role="group" aria-label="Tempo modes" hidden></div>
     </div>
-    <span>Warp algorithm</span><b id="warp" title="Change the warp algorithm in LUNA’s arranger"></b>
+    <span id="warp-label">Warp algorithm</span>
+    <div class="picker"><button type="button" id="warp" class="picker-trigger" aria-labelledby="warp-label warp" aria-expanded="false" aria-controls="warp-list">—</button>
+      <div class="picker-list" id="warp-list" role="group" aria-label="Warp algorithms" hidden></div>
+    </div>
     <span id="version-label">Track version</span>
     <div class="picker"><button type="button" id="version" aria-labelledby="version-label version" class="picker-trigger" aria-expanded="false" aria-controls="version-list">—</button>
       <div class="picker-list" id="version-list" role="group" aria-label="Track versions" hidden></div>
@@ -47,12 +50,19 @@
     <button id="clip-mute" aria-label="Mute audio clip" aria-pressed="false">Mute</button></header>
   <div class="clip-grid triple" id="clip-time"></div>
   <div class="clip-grid pair" id="clip-levels" data-clip-kind="audio"></div>
-  <div class="settings" data-clip-kind="audio"><span>Warp type</span><button id="clip-warp" class="picker-trigger" disabled title="Change warp type in LUNA’s arranger">—</button></div>
+  <div class="settings" data-clip-kind="audio"><span id="clip-warp-label">Warp type</span>
+    <div class="picker"><button id="clip-warp" type="button" class="picker-trigger" aria-labelledby="clip-warp-label clip-warp" aria-expanded="false" aria-controls="clip-warp-list" disabled>—</button>
+      <div class="picker-list" id="clip-warp-list" role="group" aria-label="Clip warp types" hidden></div></div>
+  </div>
   <details open data-clip-kind="audio"><summary>Fades</summary><div class="clip-grid fade-grid" id="clip-fades"><span></span><small>Fade in</small><small>Fade out</small></div></details>
   <details open data-clip-kind="audio"><summary>Tempo and warps</summary><div class="settings" id="clip-analysis">
     <span id="candidate-label">Tempo candidate</span><div id="candidate-field"></div>
     <span>Session tempo</span><b id="clip-bpm"></b></div>
-    <div class="clip-actions"><button id="clip-align">Align to session tempo</button><button id="clip-set-tempo">Set session tempo</button><button id="clip-reset">Reset warps</button></div></details>
+    <div class="clip-actions">
+      <button id="clip-align" aria-label="Align clip to session tempo" title="Align clip to session tempo"><span class="full-label">Align to session tempo</span><span class="short-label">Align clip</span></button>
+      <button id="clip-set-tempo" aria-label="Set session tempo" title="Set session tempo to the clip tempo"><span class="full-label">Set session tempo</span><span class="short-label">Set tempo</span></button>
+      <button id="clip-reset">Reset warps</button>
+    </div></details>
   <details open data-clip-kind="midi" hidden><summary>Edit notes</summary>
     <div class="clip-grid pair" id="note-edits"></div>
     <div class="clip-actions note-actions"><output id="note-range"></output><button id="clip-apply">Apply to notes</button></div></details>

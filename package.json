@@ -1,7 +1,7 @@
 {
   "name": "selection_inspector",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "description": "Selection Inspector, a LUNA Add On built with @uaudio/luna-builder-sdk",
   "scripts": {

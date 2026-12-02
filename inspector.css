@@ -35,8 +35,8 @@ li+li {border-top:1px solid #383d40}
 .picker {position:relative;min-width:0}
 .picker-trigger {width:100%;display:flex;justify-content:space-between;align-items:center;gap:4px;background:#151718;color:white;border:1px solid #0d0e0f;font-size:11px;text-transform:uppercase}
 .picker-trigger::after {content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin-right:3px}
-.picker-list {position:absolute;right:0;top:100%;z-index:2;width:100%;max-height:85px;overflow:auto;border:1px solid #525759;background:#242729;border-radius:3px}
-.picker-list button {text-transform:uppercase;display:block;width:100%;text-align:left;border:0;box-shadow:none;background:transparent}
+.picker-list {--option-height:24px;position:absolute;right:0;top:100%;z-index:2;width:100%;max-height:calc(5 * var(--option-height) + 2px);overflow-y:auto;overflow-x:hidden;border:1px solid #525759;background:#242729;border-radius:3px}
+.picker-list button {height:var(--option-height);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;display:block;width:100%;text-align:left;border:0;box-shadow:none;background:transparent}
 .picker-list button:hover,.picker-list button:focus-visible,.picker-trigger:hover:enabled {background:#41494d}
 .picker-list button[aria-pressed=true] {color:var(--luna-active-label)}
 
@@ -64,16 +64,46 @@ input:not([readonly])::selection {background:#536877;color:#fff}
 .fade-grid {grid-template-columns:minmax(58px,.8fr) repeat(2,minmax(0,1fr))}
 .clip-actions {display:flex;flex-wrap:wrap;gap:3px;padding:2px 9px 5px}
 .clip-actions button {flex:1 1 auto}
+.clip-actions .short-label {display:none}
 #clip-error {margin:4px 9px;font-size:11px}
 
 .fade-grid .picker-trigger {font-size:10px;white-space:nowrap;padding-inline:3px;letter-spacing:-.15px}
 
 .quant-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:4px 9px 1px}
 
-#midi-input span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#midi-input::after {flex:none}
+.picker-trigger > span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker-trigger::after {flex:none}
 
 #clip-panel [hidden] {display:none}
 #clip-panel.midi .clip-glyph::after {clip-path:none;background:linear-gradient(currentColor,currentColor) left bottom/5px 2px,linear-gradient(currentColor,currentColor) center center/6px 2px,linear-gradient(currentColor,currentColor) right top/4px 2px;background-repeat:no-repeat;color:var(--track-color)}
 .note-actions {align-items:center}
 #note-range {font-size:10px;color:#c1cdd3}
+
+/* Keep the arranger-style rows together in a narrow right dock. */
+@media (max-width: 320px) {
+  body {padding:2px}
+  header {gap:6px;padding:4px 6px 4px 8px}
+  .settings,.clip-grid,.quant-grid,.clip-actions {padding-inline:6px}
+  .settings {grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);column-gap:8px}
+  .clip-grid,.quant-grid {column-gap:5px}
+  .clip-grid input[type=text],.picker-trigger {padding-inline:4px}
+  .fade-grid {grid-template-columns:minmax(0,.76fr) repeat(2,minmax(0,1fr))}
+  #clip-analysis + .clip-actions {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  #clip-reset {grid-column:1 / -1}
+  #clip-analysis + .clip-actions button {padding-inline:3px}
+  .clip-actions .full-label {display:none}
+  .clip-actions .short-label {display:inline;white-space:nowrap}
+}
+
+/* At LUNA's minimum dock width, keep the full audio inspector within the arranger. */
+@media (max-width: 260px) {
+  header {padding-block:3px}
+  header small,.clip-stack small {display:block;line-height:12px}
+  .settings {grid-template-columns:minmax(0, .95fr) minmax(0, 1.05fr);gap:2px 6px;padding-block:3px}
+  .settings > span {line-height:1.15;font-size:10px}
+  .settings .picker-trigger {line-height:1.2}
+  .clip-grid {padding-block:3px;row-gap:2px}
+  .fade-grid {grid-template-columns: minmax(63px,.8fr) repeat(2,minmax(0,1fr))}
+  summary {padding-block:3px}
+  #clip-analysis + .clip-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+}

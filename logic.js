@@ -1,3 +1,9 @@
+// Track readback is numeric; set_alg_type and clip readback use names.
+const trackWarpAlgorithms = {
+  0: ['polyphonic','Polyphonic'], 1: ['monophonic','Monophonic'],
+  4: ['varispeed','Varispeed'], 5: ['razor_blade','LUNA Razor Blade'],
+  6: ['ua_stretch','LUNA Polyphonic']
+};
 // Use the edit selection. Tool focus can fall back to an unrelated channel.
 const SelectionInspector = {
   watch(node, releases, changed, options) {
@@ -54,20 +60,27 @@ const SelectionInspector = {
       .sort((a,b) => a.version.value - b.version.value);
   },
 
-  audioWarp(lane, trackAlgorithm) {
-    if (!lane) return 'Unavailable';
-    const clips = lane.clips.items.filter(clip => clip.property('clip_type').value === 'audio');
-    if (!clips.length) return 'No audio';
-    const inherited = {1:'monophonic',6:'ua_stretch'}[trackAlgorithm];
-    const algorithms = new Set(clips.map(clip => {
-      const value = clip.property('alg_type').value;
-      return !value || value === 'undefined' ? inherited : value;
-    }));
-    if (algorithms.size > 1) return 'Mixed';
-    const [algorithm] = algorithms;
-    const names = {ua_stretch:'LUNA Polyphonic', razor_blade:'LUNA Razor Blade',
-      polyphonic:'Polyphonic', monophonic:'Monophonic', varispeed:'Varispeed', ara:'ARA'};
-    return names[algorithm] || algorithm || 'Unavailable';
+  warpChoices: [6,0,1,4,5].map(code => trackWarpAlgorithms[code]),
+
+  canEditWarp(track, lane) {
+    return track?.trackType.value === 'audio' && !track.frozen.value && !!lane &&
+      !lane.clips.items.some(clip => ['ara','clip_effect'].includes(clip.property('alg_type').value));
+  },
+
+  canEditClipWarp(track, clip) {
+    return track?.trackType.value === 'audio' && !track.frozen.value && clip?.clipType.value === 'audio' &&
+      !['ara','clip_effect'].includes(clip.property('alg_type').value);
+  },
+
+  async setClipWarp(session, track, clip, algorithm) {
+    if (!clip?.id || !this.canEditClipWarp(track,clip) || !this.warpChoices.some(([key]) => key === algorithm) ||
+        clip.property('alg_type').value === algorithm) return;
+    await session.command('set_alg_type',{session_uid:session.id, context_type:'main',
+      clip_uids:[clip.id], suppress_groups:true, alg_type:algorithm, warp_commit_type:'none'});
+  },
+
+  trackWarpKey(code) {
+    return trackWarpAlgorithms[code]?.[0];
   },
 
   snapshot(session, bus) {
@@ -103,6 +116,16 @@ const SelectionInspector = {
           return bus.property('midi_input_channel').set(Number(value));
         if (change==='midi-input' && typeof value==='string' && value)
           return bus.property('midi_input_source').set(value);
+      }
+      if (change === 'warp') {
+        const lane = session.playlistFor(bus);
+        const choice = this.warpChoices.find(([key]) => key === value);
+        if (!choice || !this.canEditWarp(bus,lane)) return;
+        const code = bus.property('alg_type').value;
+        if (this.trackWarpKey(code) === value && lane.clips.items.every(clip =>
+          clip.clipType.value !== 'audio' || clip.property('alg_type').value === value)) return;
+        return session.command('set_alg_type', {session_uid:session.id, context_type:'main',
+          track_uid:bus.id, suppress_groups:true, alg_type:value, warp_commit_type:'none'});
       }
       if (bus.trackType.value==='audio' && change === 'tempo' && ['ticks','time'].includes(value)) {
         const follows = bus.property('follows');
