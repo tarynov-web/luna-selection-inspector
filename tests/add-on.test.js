@@ -64,14 +64,47 @@ test('aux bus shows every main and send feed and converts back from a folder', a
   } finally { await luna.close(); }
 });
 
-test('audio warp readout distinguishes empty, uniform and mixed audio', () => {
-  const clip = (type,alg) => ({property:key=>({value:key==='clip_type'?type:alg})});
+test('warp edits apply to one selected audio track and ignore stale or protected targets', async () => {
+  const track = {id:'t',trackType:{value:'audio'},frozen:{value:false},property:()=>({value:-1})};
   const lane = {clips:{items:[]}};
-  assert.equal(logic.audioWarp(lane),'No audio');
-  lane.clips.items.push(clip('audio','ua_stretch'),clip('midi',null));
-  assert.equal(logic.audioWarp(lane),'LUNA Polyphonic');
-  lane.clips.items.push(clip('audio','monophonic'));
-  assert.equal(logic.audioWarp(lane),'Mixed');
+  const calls = [];
+  const session = {id:'s',context:{selectionTracks:{value:['t']},lastSelectedTrack:{value:'t'}},
+    tracks:{byId:id=>id==='t'?track:null},buses:{byId:()=>null},playlistFor:()=>lane,
+    command:(...args)=>calls.push(args)};
+  await logic.edit(session,track,'warp','varispeed');
+  assert.deepEqual(calls,[['set_alg_type',{session_uid:'s',track_uid:'t',context_type:'main',
+    suppress_groups:true,alg_type:'varispeed',warp_commit_type:'none'}]]);
+  track.property=()=>({value:4});
+  assert.equal(logic.trackWarpKey(4),'varispeed');
+  await logic.edit(session,track,'warp','varispeed');
+  lane.clips.items.push({clipType:{value:'audio'},property:()=>({value:'monophonic'})});
+  await logic.edit(session,track,'warp','varispeed');
+  assert.equal(calls.length,2,'choosing the current track algorithm clears a clip override');
+  lane.clips.items=[];
+  await logic.edit(session,track,'warp','clip_effect');
+  track.frozen.value=true;
+  await logic.edit(session,track,'warp','polyphonic');
+  track.frozen.value=false;
+  lane.clips.items.push({property:()=>({value:'ara'})});
+  await logic.edit(session,track,'warp','polyphonic');
+  lane.clips.items=[];
+  session.context.selectionTracks.value=[];
+  await logic.edit(session,track,'warp','polyphonic');
+  assert.equal(calls.length,2);
+});
+
+test('clip warp sends one explicit clip UID and skips repeated and protected edits', async () => {
+  const calls = [];
+  const session = {id:'session',command:(...args)=>calls.push(args)};
+  const track = {trackType:{value:'audio'},frozen:{value:false}};
+  const algorithm = {value:'varispeed'};
+  const clip = {id:'target',clipType:{value:'audio'},property:()=>algorithm};
+  await logic.setClipWarp(session,track,clip,'varispeed');
+  await logic.setClipWarp(session,track,clip,'monophonic');
+  algorithm.value='ara';
+  await logic.setClipWarp(session,track,clip,'polyphonic');
+  assert.deepEqual(calls,[['set_alg_type',{session_uid:'session',context_type:'main',
+    clip_uids:['target'],suppress_groups:true,alg_type:'monophonic',warp_commit_type:'none'}]]);
 });
 
 test('Follow Snap resolves zoom, meter, modifier and snap off', () => {
