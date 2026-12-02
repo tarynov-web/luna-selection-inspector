@@ -9,6 +9,10 @@
     await PanelTest.mouse(trigger);
     check(!list.hidden && trigger.getAttribute('aria-expanded')==='true',field+' opens');
     check([...list.children].every(option=>getComputedStyle(option).textTransform==='uppercase'),field+' options display in caps');
+    const options = [...list.children];
+    const visibleHeight = options.slice(0,5).reduce((total,option)=>total+option.offsetHeight,0);
+    check(list.clientHeight===visibleHeight,field+' fits up to five complete options');
+    check((list.scrollHeight>list.clientHeight)===(options.length>5),field+' scrolls only past five options');
     const downward = list.getBoundingClientRect().top >= trigger.getBoundingClientRect().bottom - 1;
     await PanelTest.mouse(trigger);
     check(list.hidden && trigger.getAttribute('aria-expanded')==='false',field+' closes on second click');
@@ -52,7 +56,7 @@
     await until(()=>!id('folder').hidden && id('name').value==='Rooms');
     await until(()=>id('members').textContent.includes('Close mic'),'member list');
     await resize(251,540);
-    check(document.documentElement.scrollWidth===innerWidth,'narrow width');
+    check(document.documentElement.scrollWidth===document.documentElement.clientWidth,'narrow width');
     await f.setFolderMode('summing');await until(()=>id('mode').value==='summing');
     await checkToggle('mode');
     await choose('mode','container');
@@ -101,7 +105,45 @@
     check(analysisReads('tempo')===2 && analysisReads('instrument')===2,'instrument update reads only instrument');
     check(clipPaths.every(watched),'audio clip acquires compiled clips and timing');
     check(!id('audio-settings').hidden && (id('folder').compareDocumentPosition(id('clip-panel')) & Node.DOCUMENT_POSITION_FOLLOWING),'track above clip');
-    check(document.documentElement.scrollWidth===innerWidth,'clip fits narrow dock');
+    check(document.documentElement.scrollWidth===document.documentElement.clientWidth,'clip fits narrow dock');
+    panelMockEngine.setValue(t.path,'alg_type',1);
+    panelMockEngine.setValue(a.path,'alg_type','varispeed');
+    await until(()=>id('warp').value==='monophonic' && id('clip-warp').value==='varispeed',
+      'track field keeps its own algorithm after a clip override');
+    panelMockEngine.setValue(a.path,'alg_type','undefined');
+    await until(()=>id('clip-warp').textContent==='Default' && id('warp').value==='monophonic',
+      'clip field shows its own default');
+    for(const width of [318,251,220]){
+      await resize(width,850);
+      check(document.documentElement.scrollWidth===document.documentElement.clientWidth,'compact panel fits '+width);
+      const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+      const left=rect('#clip-align'),right=rect('#clip-set-tempo'),reset=rect('#clip-reset');
+      check(left.top===right.top && left.right<=right.left && reset.top>=left.bottom &&
+        reset.left===left.left && reset.right===right.right,'compact tempo actions at '+width);
+      for(const button of [id('clip-align'),id('clip-set-tempo')]){
+        const label=button.querySelector('.short-label');
+        const range=document.createRange();
+        range.selectNodeContents(label);
+        const text=range.getBoundingClientRect(),box=button.getBoundingClientRect();
+        check(text.width>0 && text.left>=box.left && text.right<=box.right &&
+          text.top>=box.top && text.bottom<=box.bottom,'tempo label fits '+button.id+' at '+width);
+      }
+      if(width<=251){
+        const page=document.documentElement;
+        check(page.scrollHeight<=page.clientHeight && rect('#clip-instrument').bottom<=page.clientHeight,
+          'expanded Source Info fits without scrolling at '+width);
+      }
+      const times=[...id('clip-time').children].map(el=>el.getBoundingClientRect());
+      check(times.length===3 && times[0].right<=times[1].left && times[1].right<=times[2].left &&
+        Math.max(...times.map(r=>r.top))<Math.min(...times.map(r=>r.bottom)),'three timing columns at '+width);
+    }
+    await resize(251,540);
+    await checkToggle('clip-warp');
+    await checkToggle('warp');
+    id('warp').click();
+    check([...id('warp-list').children].map(button=>button.value).join(',')===
+      'ua_stretch,polyphonic,monophonic,varispeed,razor_blade','verified track warp choices');
+    id('warp').click();
     id('clip-name').dispatchEvent(new MouseEvent('dblclick'));
     check(getComputedStyle(id('clip-name')).webkitUserSelect==='text','active name allows selection');
     id('clip-name').value='Renamed pulse';id('clip-name').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
@@ -224,7 +266,7 @@
       await until(()=>bus.folderMode.value===value && !id('mode').disabled);
       check(id('kind').textContent===(value==='none'?'Bus track':'Folder track'),'header follows conversion');
     }
-    check(document.documentElement.scrollWidth===innerWidth,'bus panel fits narrow dock');
+    check(document.documentElement.scrollWidth===document.documentElement.clientWidth,'bus panel fits narrow dock');
     const [keys]=await s.newTrack({trackType:'instrument',name:'Stage piano'});
     panelMockEngine.setValue(keys.path,'midi_input_source','All');
     panelMockEngine.setValue(keys.path,'midi_input_channel',0);
